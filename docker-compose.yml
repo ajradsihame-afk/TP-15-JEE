@@ -1,0 +1,39 @@
+version: '3.8'  # Version de Docker Compose utilisée
+
+services:
+  # Service pour la base de données MySQL
+  mysql-service:
+    image: mysql:8.0  # Image officielle MySQL version 8
+    container_name: mysql-lab  # Nom du conteneur
+    restart: always  # Redémarre automatiquement en cas d'arrêt
+    environment:
+      MYSQL_ROOT_PASSWORD: sihameajrad  # Mot de passe du compte root
+      MYSQL_DATABASE: demo_db  # Base de données créée au démarrage
+    volumes:
+      - mysql-storage:/var/lib/mysql  # Volume pour persister les données
+
+  # Service pour l'application Spring Boot
+  spring-service:
+    image: ens/springdocker-app:v1  # Image Docker de l'application
+    container_name: spring-lab  # Nom du conteneur
+    depends_on:
+      - mysql-service  # S'assure que MySQL démarre avant
+    command: sh -c "sleep 25 && java -jar application.jar"
+    # Pause de 25 secondes pour laisser MySQL démarrer avant l'app
+    environment:
+      # URL de connexion à la base de données MySQL
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-service:3306/demo_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+
+      SPRING_DATASOURCE_USERNAME: root  # Utilisateur de la base
+      SPRING_DATASOURCE_PASSWORD: sihameajrad  # Mot de passe associé
+
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      # Met à jour automatiquement le schéma de la base
+
+      SERVER_PORT: 8081  # Port interne de l'application
+    ports:
+      - "8081:8081"  # Exposition du port pour accès depuis le navigateur
+
+# Définition du volume utilisé par MySQL
+volumes:
+  mysql-storage:  # Volume nommé pour stocker les données de façon persistante
